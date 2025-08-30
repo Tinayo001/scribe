@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { PenTool, Search, Bell, Settings, LogOut, Plus } from "lucide-react";
-
-// Pure React + Tailwind UI Components
+import { PenTool, Search, Bell, Settings, HelpCircle, LogOut, Plus } from "lucide-react";
+import { useNavigate } from 'react-router-dom';
 
 function Button({
   type = "button",
@@ -18,7 +17,7 @@ function Button({
   const variants = {
     default: "bg-blue-600 hover:bg-blue-700 text-white focus:ring-blue-500",
     ghost:
-      "bg-transparent hover:bg-gray-100 text-gray-900 focus:ring-gray-500 border border-transparent",
+      "bg-transparent hover:bg-gray-100 text-gray-700 focus:ring-gray-500 border border-transparent",
   };
   const sizes = {
     md: "px-4 py-2 text-sm",
@@ -80,15 +79,13 @@ function DropdownMenu({ children }) {
 }
 
 function DropdownMenuTrigger({ children }) {
-  // You'd use context and refs for real accessibility, but for demo:
   return children;
 }
 
 function DropdownMenuContent({ children, align = "end", className = "" }) {
-  // For demo, always show dropdown content; in real app, use state!
   return (
     <div
-      className={`absolute ${align === "end" ? "right-0" : "left-0"} mt-2 rounded-md shadow-lg bg-white border border-gray-200 z-50 ${className}`}
+      className={`absolute ${align === "end" ? "right-0" : "left-0"} mt-2 rounded-md shadow-lg bg-white border border-gray-200 z-50 w-56 ${className}`}
     >
       {children}
     </div>
@@ -111,12 +108,39 @@ function DropdownMenuSeparator() {
   return <div className="h-px bg-gray-200 my-1" />;
 }
 
-// The DashboardHeader component
-export function DashboardHeader() {
+// The DashboardHeader component with navigation
+export function DashboardHeader({ onNavigateToCreate }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const navigate = useNavigate();
 
-  // Handle click outside for closing dropdown (not implemented for brevity)
+  // Mock user data (replace with real user data from auth context)
+  const user = {
+    name: "John Doe",
+    profileImage: null, // Set to null for placeholder, or use a URL for real image
+  };
+
+  const handleWriteClick = () => {
+    if (onNavigateToCreate) {
+      onNavigateToCreate();
+    }
+  };
+
+  const handleSettingsClick = () => {
+    navigate('/settings');
+    setDropdownOpen(false);
+  };
+
+  const handleHelpClick = () => {
+    navigate('/help');
+    setDropdownOpen(false);
+  };
+
+  const handleSignOut = () => {
+    // Implement logout logic here (e.g., clear auth token)
+    navigate('/auth');
+    setDropdownOpen(false);
+  };
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
@@ -150,6 +174,7 @@ export function DashboardHeader() {
           <div className="flex items-center space-x-2">
             <Button
               size="sm"
+              onClick={handleWriteClick}
               className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white"
             >
               <Plus className="w-4 h-4 mr-2" />
@@ -176,19 +201,43 @@ export function DashboardHeader() {
                 >
                   <Avatar className="h-8 w-8">
                     <div className="w-full h-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center text-white text-sm font-medium">
-                      U
+                      {user.name.charAt(0).toUpperCase()}
                     </div>
                   </Avatar>
                 </Button>
               </span>
               {dropdownOpen && (
-                <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem className="flex items-center">
+                <DropdownMenuContent align="end" className="w-64">
+                  {/* User Info */}
+                  <div className="flex items-center px-4 py-3 border-b border-gray-200">
+                    <Avatar className="h-10 w-10 mr-3">
+                      {user.profileImage ? (
+                        <img
+                          src={user.profileImage}
+                          alt={user.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center text-white text-sm font-medium">
+                          {user.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{user.name}</p>
+                      <p className="text-xs text-gray-500">@{user.name.toLowerCase().replace(/\s/g, '')}</p>
+                    </div>
+                  </div>
+                  <DropdownMenuItem onClick={handleSettingsClick}>
                     <Settings className="mr-2 h-4 w-4" />
                     Settings
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleHelpClick}>
+                    <HelpCircle className="mr-2 h-4 w-4" />
+                    Help
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem className="flex items-center text-red-600">
+                  <DropdownMenuItem onClick={handleSignOut} className="text-red-600">
                     <LogOut className="mr-2 h-4 w-4" />
                     Sign out
                   </DropdownMenuItem>

@@ -120,9 +120,17 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
       if (!response.ok) {
         setError(data?.message || 'Authentication failed. Please try again.');
       } else {
-        // Store tokens if needed
-        if (data.token) {
-          localStorage.setItem('authToken', data.token);
+        // Store tokens and user info
+        if (data.accessToken) {
+          localStorage.setItem('authToken', data.accessToken);
+        }
+        if (data.refreshToken) {
+          localStorage.setItem('refreshToken', data.refreshToken);
+        }
+        if (data._id) {
+          localStorage.setItem('userId', data._id);
+          localStorage.setItem('username', data.username);
+          localStorage.setItem('userEmail', data.email);
         }
         
         // Call the success callback to update parent state
