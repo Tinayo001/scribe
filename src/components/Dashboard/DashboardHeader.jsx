@@ -1,5 +1,6 @@
-import React, { useState } from "react";
-import { PenTool, Search, Bell, Settings, HelpCircle, LogOut, Plus } from "lucide-react";
+import React, { useState } from 'react';
+import { PenTool, Search, Bell, Settings, HelpCircle, LogOut, Plus, User } from 'lucide-react';
+import { useAuth } from '@utils/auth.jsx';
 import { useNavigate } from 'react-router-dom';
 
 function Button({
@@ -73,13 +74,8 @@ function Avatar({ children, className = "" }) {
   );
 }
 
-// Dropdown components for pure React
 function DropdownMenu({ children }) {
   return <div className="relative">{children}</div>;
-}
-
-function DropdownMenuTrigger({ children }) {
-  return children;
 }
 
 function DropdownMenuContent({ children, align = "end", className = "" }) {
@@ -108,46 +104,79 @@ function DropdownMenuSeparator() {
   return <div className="h-px bg-gray-200 my-1" />;
 }
 
-// The DashboardHeader component with navigation
-export function DashboardHeader({ onNavigateToCreate }) {
+export function DashboardHeader({ 
+  onNavigateToCreate, 
+  onNavigateToProfile, 
+  onNavigateToDashboard 
+}) {
+  console.log('DashboardHeader rendered');
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  // Mock user data (replace with real user data from auth context)
-  const user = {
-    name: "John Doe",
-    profileImage: null, // Set to null for placeholder, or use a URL for real image
-  };
+  console.log('User from useAuth:', user);
+
+  if (!user) {
+    console.log('No user, redirecting to /auth');
+    navigate('/auth');
+    return null;
+  }
 
   const handleWriteClick = () => {
     if (onNavigateToCreate) {
       onNavigateToCreate();
+    } else {
+      navigate('/create-post');
     }
   };
 
-  const handleSettingsClick = () => {
-    navigate('/settings');
+  const handleProfileClick = () => {
+    if (onNavigateToProfile) {
+      onNavigateToProfile();
+    } else {
+      navigate('/profile');
+    }
     setDropdownOpen(false);
+  };
+
+  const handleSettingsClick = () => {
+    console.log('Navigate to settings');
+    setDropdownOpen(false);
+    navigate('/settings');
   };
 
   const handleHelpClick = () => {
-    navigate('/help');
+    console.log('Navigate to help');
     setDropdownOpen(false);
+    navigate('/help');
   };
 
   const handleSignOut = () => {
-    // Implement logout logic here (e.g., clear auth token)
-    navigate('/auth');
+    console.log('Signing out');
+    logout();
     setDropdownOpen(false);
+    navigate('/auth');
   };
+
+  const handleLogoClick = () => {
+    if (onNavigateToDashboard) {
+      onNavigateToDashboard();
+    } else {
+      navigate('/dashboard');
+    }
+  };
+
+  const displayName = user.username || user.email?.split('@')[0] || 'User';
 
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between gap-4">
-          {/* Logo */}
-          <div className="flex items-center space-x-3">
+          <div 
+            className="flex items-center space-x-3 cursor-pointer" 
+            onClick={handleLogoClick}
+          >
             <div className="w-10 h-10 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600 flex items-center justify-center">
               <PenTool className="w-5 h-5 text-white" />
             </div>
@@ -156,7 +185,6 @@ export function DashboardHeader({ onNavigateToCreate }) {
             </span>
           </div>
 
-          {/* Search */}
           <div className="flex-1 max-w-md">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -170,7 +198,6 @@ export function DashboardHeader({ onNavigateToCreate }) {
             </div>
           </div>
 
-          {/* Actions */}
           <div className="flex items-center space-x-2">
             <Button
               size="sm"
@@ -188,7 +215,6 @@ export function DashboardHeader({ onNavigateToCreate }) {
               <Bell className="w-4 h-4" />
             </Button>
 
-            {/* Dropdown */}
             <DropdownMenu>
               <span
                 onClick={() => setDropdownOpen((v) => !v)}
@@ -200,34 +226,45 @@ export function DashboardHeader({ onNavigateToCreate }) {
                   className="h-8 w-8 rounded-full p-0"
                 >
                   <Avatar className="h-8 w-8">
-                    <div className="w-full h-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center text-white text-sm font-medium">
-                      {user.name.charAt(0).toUpperCase()}
-                    </div>
+                    {user.profileImage ? (
+                      <img
+                        src={user.profileImage}
+                        alt={displayName}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center text-white text-sm font-medium">
+                        {displayName.charAt(0).toUpperCase()}
+                      </div>
+                    )}
                   </Avatar>
                 </Button>
               </span>
               {dropdownOpen && (
                 <DropdownMenuContent align="end" className="w-64">
-                  {/* User Info */}
                   <div className="flex items-center px-4 py-3 border-b border-gray-200">
                     <Avatar className="h-10 w-10 mr-3">
                       {user.profileImage ? (
                         <img
                           src={user.profileImage}
-                          alt={user.name}
+                          alt={displayName}
                           className="w-full h-full object-cover"
                         />
                       ) : (
                         <div className="w-full h-full bg-gradient-to-r from-purple-500 to-blue-500 flex items-center justify-center text-white text-sm font-medium">
-                          {user.name.charAt(0).toUpperCase()}
+                          {displayName.charAt(0).toUpperCase()}
                         </div>
                       )}
                     </Avatar>
                     <div>
-                      <p className="text-sm font-medium text-gray-900">{user.name}</p>
-                      <p className="text-xs text-gray-500">@{user.name.toLowerCase().replace(/\s/g, '')}</p>
+                      <p className="text-sm font-medium text-gray-900">{displayName}</p>
+                      <p className="text-xs text-gray-500">@{user.username || 'user'}</p>
                     </div>
                   </div>
+                  <DropdownMenuItem onClick={handleProfileClick}>
+                    <User className="mr-2 h-4 w-4" />
+                    View Profile
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleSettingsClick}>
                     <Settings className="mr-2 h-4 w-4" />
                     Settings
@@ -250,3 +287,4 @@ export function DashboardHeader({ onNavigateToCreate }) {
     </header>
   );
 }
+

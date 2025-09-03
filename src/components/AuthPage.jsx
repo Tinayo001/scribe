@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '@utils/auth.jsx';
 import { useNavigate } from 'react-router-dom';
 import { PenTool, Search, Menu, X, ArrowLeft, Eye, EyeOff, Mail, User, Lock, ArrowRight, Loader2 } from 'lucide-react';
 
-const API_AUTH_URL = import.meta.env.VITE_REACT_APP_API_URL || "http://localhost:5000/api/auth";
+const API_AUTH_URL = `${import.meta.env.VITE_API_BASE_URL}/auth` || "http://localhost:5000/api/auth";
 
-// UI Components
 function Button({ type = 'button', variant = 'default', disabled = false, onClick, className = '', children, ...props }) {
   const baseClasses = 'inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed';
   const variants = {
@@ -55,8 +55,8 @@ function Card({ children, className = '' }) {
   );
 }
 
-// AuthForm Component
 function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
+  const { login, signup } = useAuth();
   const [formMode, setFormMode] = useState(mode);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -99,45 +99,20 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
     setError('');
 
     try {
-      const endpoint =
-        formMode === "signup"
-          ? `${API_AUTH_URL}/register`
-          : `${API_AUTH_URL}/login`;
-
       const payload =
         formMode === "signup"
           ? { username: formData.username, email: formData.email, password: formData.password }
           : { email: formData.email, password: formData.password };
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data?.message || 'Authentication failed. Please try again.');
-      } else {
-        // Store tokens and user info
-        if (data.accessToken) {
-          localStorage.setItem('authToken', data.accessToken);
-        }
-        if (data.refreshToken) {
-          localStorage.setItem('refreshToken', data.refreshToken);
-        }
-        if (data._id) {
-          localStorage.setItem('userId', data._id);
-          localStorage.setItem('username', data.username);
-          localStorage.setItem('userEmail', data.email);
-        }
-        
-        // Call the success callback to update parent state
+      const success = formMode === "signup" ? await signup(payload) : await login(payload);
+      if (success) {
         onAuthSuccess?.();
+      } else {
+        setError('Authentication failed. Please check your credentials.');
       }
     } catch (err) {
       setError('Network error. Please try again.');
+      console.error('Auth error:', err.message);
     } finally {
       setIsLoading(false);
     }
@@ -145,7 +120,6 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Background with gradient and glass effect */}
       <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 via-blue-600/20 to-indigo-800/20">
         <div
           className="absolute inset-0 opacity-40"
@@ -154,13 +128,11 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
           }}
         ></div>
       </div>
-      {/* Floating orbs */}
       <div className="absolute top-20 left-20 w-72 h-72 bg-purple-400/10 rounded-full blur-3xl animate-pulse"></div>
       <div className="absolute bottom-20 right-20 w-96 h-96 bg-blue-400/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1000ms' }}></div>
 
       <Card className="w-full max-w-md relative backdrop-blur-xl bg-white/10 border border-white/20 shadow-2xl shadow-purple-500/10">
         <form onSubmit={handleSubmit} className="p-8 space-y-6">
-          {/* Header */}
           <div className="text-center space-y-2">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-r from-purple-500/20 to-blue-500/20 backdrop-blur-sm border border-white/20 mb-4">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-purple-600 to-blue-600"></div>
@@ -176,7 +148,6 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
             </p>
           </div>
 
-          {/* Form */}
           <div className="space-y-4">
             {formMode === 'signup' && (
               <div className="space-y-2">
@@ -259,7 +230,6 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
             </Button>
           </div>
 
-          {/* Mode toggle */}
           <div className="text-center pt-4 border-t border-white/10">
             <p className="text-sm text-white/70">
               {formMode === 'signup' ? 'Already have an account?' : "Don't have an account?"}{' '}
@@ -278,13 +248,11 @@ function AuthForm({ mode = 'signin', onModeChange, onAuthSuccess }) {
   );
 }
 
-// AuthPage Component
 function AuthPage({ onBack, initialMode = 'signin', onAuthSuccess }) {
   const [currentMode, setCurrentMode] = useState(initialMode);
 
   return (
     <div className="relative min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      {/* Back button */}
       {onBack && (
         <div className="absolute top-6 left-6 z-10">
           <Button
@@ -297,8 +265,6 @@ function AuthPage({ onBack, initialMode = 'signin', onAuthSuccess }) {
           </Button>
         </div>
       )}
-
-      {/* Auth form */}
       <AuthForm 
         mode={currentMode} 
         onModeChange={setCurrentMode}

@@ -1,97 +1,101 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import Header from './components/Header';
-import Hero from './components/Hero';
-import Features from './components/Features';
-import CTA from './components/CTA';
-import Footer from './components/Footer';
-import AuthPage from './components/AuthPage';
-import Dashboard from './components/Dashboard/Dashboard';
-import SinglePost from './components/Dashboard/SinglePost'; // Import SinglePost
+import React from "react";
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from "react-router-dom";
+import Header from "./components/Header.jsx";
+import Hero from "./components/Hero.jsx";
+import Features from "./components/Features.jsx";
+import CTA from "./components/CTA.jsx";
+import Footer from "./components/Footer.jsx";
+import AuthPage from "./components/AuthPage.jsx";
+import Dashboard from "./components/Dashboard/Dashboard.jsx";
+import SinglePost from "./components/Dashboard/SinglePost.jsx";
+import UserProfile from "./components/Dashboard/UserProfile.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
+import { AuthProvider, useAuth } from "@utils/auth.jsx";
 
-export default function App() {
-  // Track if user is logged in (replace with real authentication in production)
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  // Track which auth mode to show (signin/signup)
-  const [authMode, setAuthMode] = useState('signin');
+function AppContent() {
+  const auth = useAuth();
+  const user = auth?.user || null;
+  const isAuthenticated = !!user;
+  const navigate = useNavigate();
 
-  // Called when user signs in or registers successfully
-  const handleAuthSuccess = () => setIsAuthenticated(true);
+  console.log('AppContent: auth=', auth, 'user=', user, 'isAuthenticated=', isAuthenticated);
 
-  // For Get Started and Sign In buttons, route to /auth with correct mode
-  const handleGetStarted = (navigate) => {
-    setAuthMode('signup');
-    navigate('/auth');
+  if (!auth) {
+    console.error('Authentication context not available');
+    return <div>Error: Authentication context not available</div>;
+  }
+
+  if (auth.loading) {
+    console.log('AppContent: Loading authentication...');
+    return <div>Loading...</div>;
+  }
+
+  const handleGetStarted = () => {
+    console.log('Navigating to signup');
+    navigate("/auth?mode=signup");
   };
 
-  const handleSignIn = (navigate) => {
-    setAuthMode('signin');
-    navigate('/auth');
+  const handleSignIn = () => {
+    console.log('Navigating to signin');
+    navigate("/auth?mode=signin");
+  };
+
+  const handleAuthSuccess = () => {
+    console.log('Auth success, navigating to dashboard');
+    navigate("/dashboard");
   };
 
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Landing page */}
-        <Route
-          path="/"
-          element={
-            isAuthenticated ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <LandingPage
-                onGetStarted={handleGetStarted}
-                onSignIn={handleSignIn}
-              />
-            )
-          }
-        />
-        {/* Auth page (login/signup) */}
-        <Route
-          path="/auth"
-          element={
-            isAuthenticated ? (
-              <Navigate to="/dashboard" replace />
-            ) : (
-              <AuthPage
-                initialMode={authMode}
-                onAuthSuccess={handleAuthSuccess}
-              />
-            )
-          }
-        />
-        {/* Dashboard, only if authenticated */}
-        <Route
-          path="/dashboard"
-          element={
-            isAuthenticated ? (
-              <Dashboard />
-            ) : (
-              <Navigate to="/auth" replace />
-            )
-          }
-        />
-        {/* Single Post, only if authenticated */}
-        <Route
-          path="/posts/:postId"
-          element={
-            isAuthenticated ? (
-              <SinglePost />
-            ) : (
-              <Navigate to="/auth" replace />
-            )
-          }
-        />
-        {/* Redirect unknown routes to home */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <LandingPage
+              onGetStarted={handleGetStarted}
+              onSignIn={handleSignIn}
+            />
+          )
+        }
+      />
+      <Route
+        path="/auth"
+        element={
+          isAuthenticated ? (
+            <Navigate to="/dashboard" replace />
+          ) : (
+            <AuthPage onAuthSuccess={handleAuthSuccess} />
+          )
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          isAuthenticated ? <Dashboard /> : <Navigate to="/auth" replace />
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          isAuthenticated ? <UserProfile /> : <Navigate to="/auth" replace />
+        }
+      />
+      <Route
+        path="/posts/:postId"
+        element={
+          isAuthenticated ? <SinglePost /> : <Navigate to="/auth" replace />
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
-// LandingPage component to inject navigation for the buttons
 function LandingPage({ onGetStarted, onSignIn }) {
   const navigate = useNavigate();
+  console.log('Rendering LandingPage');
   return (
     <>
       <Header
@@ -108,6 +112,17 @@ function LandingPage({ onGetStarted, onSignIn }) {
   );
 }
 
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ErrorBoundary>
+          <AppContent />
+        </ErrorBoundary>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
 
 
 
