@@ -41,8 +41,35 @@ function PostCard({
     return words.slice(0, maxWords).join(' ') + '...';
   };
 
+  // Helper function to get comment count from different possible data structures
+  const getCommentCount = (post) => {
+    // Check if commentCount field exists (preferred - this is what our backend now sends)
+    if (typeof post.commentCount === 'number') {
+      return post.commentCount;
+    }
+    
+    // Check if commentsCount field exists (from post model)
+    if (typeof post.commentsCount === 'number') {
+      return post.commentsCount;
+    }
+    
+    // Check if comments array exists and has length
+    if (Array.isArray(post.comments)) {
+      return post.comments.length;
+    }
+    
+    // Check if comments is a number (some backends send count as comments field)
+    if (typeof post.comments === 'number') {
+      return post.comments;
+    }
+    
+    // Default to 0
+    return 0;
+  };
+
   const imageUrl = extractImageFromContent(post.content);
   const cleanedContent = cleanContent(post.content);
+  const commentCount = getCommentCount(post);
   
   const needsTruncation = cleanedContent.split(' ').length > 36;
   const displayContent = isExpanded || !needsTruncation 
@@ -161,9 +188,17 @@ function PostCard({
             </svg>
             {isSaved ? "Saved" : "Save"}
           </button>
-          <span className="text-gray-500 text-sm">
-            {post.comments?.length || 0} Comment{(post.comments?.length || 0) !== 1 ? 's' : ''}
-          </span>
+          
+          {/* Updated comment display with clickable button and better styling */}
+          <button
+            onClick={() => onPostClick(post._id)}
+            className="flex items-center text-sm font-medium text-gray-500 hover:text-gray-700 transition cursor-pointer"
+          >
+            <svg width="18" height="18" fill="currentColor" className="mr-1">
+              <path d="M8 2C4.7 2 2 4.7 2 8c0 1.9.9 3.7 2.4 4.9L3 16l3.1-1.4c.9.3 1.9.4 2.9.4 3.3 0 6-2.7 6-6S11.3 2 8 2z"/>
+            </svg>
+            {commentCount} Comment{commentCount !== 1 ? 's' : ''}
+          </button>
         </div>
       </div>
       {showDivider && (
@@ -203,12 +238,16 @@ export default function PostsFeed() {
       const data = await response.json();
       const postsData = Array.isArray(data) ? data : data.posts || [];
       
+      // Debug logging to see what data structure we're getting
       postsData.forEach((post, index) => {
         console.log(`Post ${index + 1}:`, {
           title: post.title,
           hasImage: !!post.image,
           imageValue: post.image,
-          imageType: typeof post.image
+          imageType: typeof post.image,
+          commentCount: post.commentCount,
+          commentsArray: post.comments,
+          commentsLength: Array.isArray(post.comments) ? post.comments.length : 'Not an array'
         });
       });
       
